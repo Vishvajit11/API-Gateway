@@ -8,6 +8,7 @@ import com.vishvajit.API_Gateway.management.dto.responseDTO.RouteResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.RouteVersionResponse;
 import com.vishvajit.API_Gateway.management.entity.*;
 import com.vishvajit.API_Gateway.management.enums.OrganizationStatus;
+import com.vishvajit.API_Gateway.management.event.GatewayConfigurationEventService;
 import com.vishvajit.API_Gateway.management.exception.ApiException;
 import com.vishvajit.API_Gateway.management.repository.ApiRouteRepository;
 import com.vishvajit.API_Gateway.management.repository.ControlPlaneAuditRecordRepository;
@@ -32,13 +33,15 @@ public class RouteService {
     private final RouteConfigurationVersionRepository versionRepository;
     private final AuditService auditService;
     private final ControlPlaneAuditRecordRepository auditRecordRepository;
+    private final GatewayConfigurationEventService eventService;
 
     public RouteService(ApiRouteRepository apiRouteRepository,
                         TenantContext tenantContext,
                         ObjectMapper objectMapper,
                         AuditService auditService,
                         RouteConfigurationVersionRepository versionRepository,
-                        ControlPlaneAuditRecordRepository auditRecordRepository
+                        ControlPlaneAuditRecordRepository auditRecordRepository,
+                        GatewayConfigurationEventService eventService
     ) {
         this.apiRouteRepository = apiRouteRepository;
         this.tenantContext = tenantContext;
@@ -46,6 +49,7 @@ public class RouteService {
         this.auditService = auditService;
         this.versionRepository = versionRepository;
         this.auditRecordRepository = auditRecordRepository;
+        this.eventService = eventService;
     }
 
     @Transactional
@@ -75,6 +79,13 @@ public class RouteService {
                 route.getRouteId(),
                 startedAt,
                 "Route configuration version 1 created"
+        );
+
+        eventService.publishEvent(
+                "CREATED",
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
         );
 
         return RouteResponse.from(route);
@@ -123,6 +134,13 @@ public class RouteService {
                         route.getConfigurationVersion() + " created"
         );
 
+        eventService.publishEvent(
+                "UPDATED",
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
+        );
+
         return RouteResponse.from(route);
     }
 
@@ -151,6 +169,13 @@ public class RouteService {
                         + route.getConfigurationVersion() + " created"
         );
 
+        eventService.publishEvent(
+                changeType,
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
+        );
+
         return RouteResponse.from(route);
     }
 
@@ -173,6 +198,13 @@ public class RouteService {
                 startedAt,
                 "Final configuration saved as version "
                         + route.getConfigurationVersion()
+        );
+
+        eventService.publishEvent(
+                "DELETED",
+                organization.getId(),
+                route.getRouteId(),
+                route.getConfigurationVersion()
         );
 
         apiRouteRepository.delete(route);

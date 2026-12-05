@@ -10,17 +10,16 @@ import com.vishvajit.API_Gateway.management.entity.ManagementUser;
 import com.vishvajit.API_Gateway.management.entity.Organization;
 import com.vishvajit.API_Gateway.management.entity.Role;
 import com.vishvajit.API_Gateway.management.enums.OrganizationStatus;
+import com.vishvajit.API_Gateway.management.event.GatewayConfigurationEventService;
 import com.vishvajit.API_Gateway.management.exception.ApiException;
 import com.vishvajit.API_Gateway.management.repository.ManagementUserRepository;
 import com.vishvajit.API_Gateway.management.repository.OrganizationRepository;
 import com.vishvajit.API_Gateway.management.repository.RoleRepository;
-import org.apache.kafka.common.metrics.Sensor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,13 +33,16 @@ public class OrganizationService {
     private final PasswordEncoder passwordEncoder;
     private final TenantContext tenantContext;
     private final AuditService auditService;
+    private final GatewayConfigurationEventService eventService;
 
-    public OrganizationService(OrganizationRepository organizationRepository,
-                               ManagementUserRepository managementUserRepository,
-                               RoleRepository roleRepository,
-                               PasswordEncoder passwordEncoder,
-                               TenantContext tenantContext,
-                               AuditService auditService
+    public OrganizationService(
+            OrganizationRepository organizationRepository,
+            ManagementUserRepository managementUserRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder,
+            TenantContext tenantContext,
+            AuditService auditService,
+            GatewayConfigurationEventService eventService
     ) {
         this.organizationRepository = organizationRepository;
         this.managementUserRepository = managementUserRepository;
@@ -48,6 +50,7 @@ public class OrganizationService {
         this.passwordEncoder = passwordEncoder;
         this.tenantContext = tenantContext;
         this.auditService = auditService;
+        this.eventService = eventService;
     }
 
     @Transactional
@@ -106,6 +109,13 @@ public class OrganizationService {
                 "ORGANIZATION", id.toString(), startedAt,
                  "Organization name and slug updated");
 
+        eventService.publishEvent(
+                "ORGANIZATION_UPDATED",
+                organization.getId(),
+                null,
+                null
+        );
+
         return OrganizationResponse.from(organization);
     }
 
@@ -128,7 +138,15 @@ public class OrganizationService {
                 "ORGANIZATION",
                 id.toString(),
                 startedAt,
-                "Status changed to "+request.getStatus());
+                "Status changed to "+request.getStatus()
+        );
+
+        eventService.publishEvent(
+                "ORGANIZATION_"+request.getStatus(),
+                organization.getId(),
+                null,
+                null
+        );
 
         return OrganizationResponse.from(organization);
     }
@@ -150,6 +168,13 @@ public class OrganizationService {
                 id.toString(),
                 startedAt,
                 "Organization soft-deleted"
+        );
+
+        eventService.publishEvent(
+                "ORGANIZATION_DELETED",
+                organization.getId(),
+                null,
+                null
         );
     }
 
