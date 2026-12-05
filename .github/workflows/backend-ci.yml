@@ -74,6 +74,8 @@ jobs:
       MYSQL_DB_URL: jdbc:mysql://localhost:3306/api_management_test
       MYSQL_USERNAME: root
       MYSQL_PASSWORD: root
+      GATEKEEPER_CONFIGURATION_TOPIC: gateway-configuration-ci-test
+      GATEKEEPER_KAFKA_SERVERS: localhost:9092
 
     services:
       mysql:
