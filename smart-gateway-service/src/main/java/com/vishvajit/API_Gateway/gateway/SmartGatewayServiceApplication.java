@@ -9,5 +9,4 @@ public class SmartGatewayServiceApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(SmartGatewayServiceApplication.class, args);
 	}
-
 }
