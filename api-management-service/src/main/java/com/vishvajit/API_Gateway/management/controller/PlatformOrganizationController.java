@@ -3,6 +3,8 @@ package com.vishvajit.API_Gateway.management.controller;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.OrganizationRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.OrganizationStatusRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.TenantAdminRequest;
+import com.vishvajit.API_Gateway.management.dto.responseDTO.ApiKeyResponse;
+import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationCreatedResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.TenantAdminResponse;
 import com.vishvajit.API_Gateway.management.service.OrganizationService;
@@ -26,7 +28,7 @@ public class PlatformOrganizationController {
     // CRUD --> organization
 
     @PostMapping
-    public ResponseEntity<OrganizationResponse> create(
+    public ResponseEntity<OrganizationCreatedResponse> create(
             @Valid @RequestBody OrganizationRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(organizationService.create(request));
@@ -54,6 +56,11 @@ public class PlatformOrganizationController {
             @Valid @RequestBody OrganizationStatusRequest request
     ) {
         return ResponseEntity.ok(organizationService.changeStatus(id, request));
+    }
+
+    @PostMapping("/{id}/api-key/rotate")
+    public ResponseEntity<ApiKeyResponse> rotateApiKey(@PathVariable Long id) {
+        return ResponseEntity.ok(organizationService.rotateApiKey(id));
     }
 
     @DeleteMapping("/{id}")
