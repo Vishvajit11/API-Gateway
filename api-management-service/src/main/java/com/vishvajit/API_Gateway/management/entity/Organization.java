@@ -22,6 +22,9 @@ public class Organization {
     private String name;
     private String slug;
 
+    @Column(name = "api_key_hash", length = 64, unique = true)
+    private String apiKeyHash;
+
     @Enumerated(EnumType.STRING)
     private OrganizationStatus status;
 

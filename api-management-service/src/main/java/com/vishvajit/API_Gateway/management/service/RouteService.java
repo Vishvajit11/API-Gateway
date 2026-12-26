@@ -229,12 +229,12 @@ public class RouteService {
 
     @Transactional(readOnly = true)
     public List<RouteResponse> findAllActiveForGateway() {
-        return toResponses(
-                apiRouteRepository
-                        .findAllByActiveTrueAndOrganizationStatus(
-                                OrganizationStatus.ACTIVE
-                        )
-        );
+        List<RouteResponse> response = new ArrayList<>();
+        for (ApiRoute route : apiRouteRepository.findAllByActiveTrueAndOrganizationStatus(
+                OrganizationStatus.ACTIVE)) {
+            response.add(RouteResponse.fromForGateway(route));
+        }
+        return response;
     }
 
     private void validate(RouteRequest request, Organization organization) {

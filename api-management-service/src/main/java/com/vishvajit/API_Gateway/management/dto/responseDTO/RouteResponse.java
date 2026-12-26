@@ -30,6 +30,7 @@ public class RouteResponse {
     private List<HeaderRuleResponse> headerRules;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String organizationApiKeyHash;
 
     public static RouteResponse from(ApiRoute route) {
         List<HeaderRuleResponse> rules = new ArrayList<>();
@@ -41,6 +42,28 @@ public class RouteResponse {
                 route.getName(), route.getPathPattern(), route.getTargetBaseUrl(), route.getTargetPathPrefix(),
                 route.getRequestsPerMinute(), route.getResponseTimeoutMs(), route.isIdempotencyEnabled(),
                 route.isActive(), route.getConfigurationVersion(), route.getAllowedMethods(), rules,
-                route.getCreatedAt(), route.getUpdatedAt());
+                route.getCreatedAt(), route.getUpdatedAt(), null);
+    }
+
+    public static RouteResponse fromForGateway(ApiRoute route) {
+        return new RouteResponse(
+                route.getId(),
+                route.getOrganization().getId(),
+                route.getRouteId(),
+                route.getName(),
+                route.getPathPattern(),
+                route.getTargetBaseUrl(),
+                route.getTargetPathPrefix(),
+                route.getRequestsPerMinute(),
+                route.getResponseTimeoutMs(),
+                route.isIdempotencyEnabled(),
+                route.isActive(),
+                route.getConfigurationVersion(),
+                route.getAllowedMethods(),
+                route.getHeaderRules().stream().map(HeaderRuleResponse::from).toList(),
+                route.getCreatedAt(),
+                route.getUpdatedAt(),
+                route.getOrganization().getApiKeyHash()
+        );
     }
 }

@@ -4,6 +4,8 @@ import com.vishvajit.API_Gateway.management.dto.requstDTO.OrganizationRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.OrganizationStatusRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.TenantAdminRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.TenantOrganizationRequest;
+import com.vishvajit.API_Gateway.management.dto.responseDTO.ApiKeyResponse;
+import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationCreatedResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.TenantAdminResponse;
 import com.vishvajit.API_Gateway.management.entity.ManagementUser;
@@ -31,6 +33,7 @@ public class OrganizationService {
     private final ManagementUserRepository managementUserRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final OrganizationApiKeyService organizationApiKeyService;
     private final TenantContext tenantContext;
     private final AuditService auditService;
     private final GatewayConfigurationEventService eventService;
@@ -40,6 +43,7 @@ public class OrganizationService {
             ManagementUserRepository managementUserRepository,
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
+            OrganizationApiKeyService organizationApiKeyService,
             TenantContext tenantContext,
             AuditService auditService,
             GatewayConfigurationEventService eventService
@@ -48,20 +52,23 @@ public class OrganizationService {
         this.managementUserRepository = managementUserRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.organizationApiKeyService = organizationApiKeyService;
         this.tenantContext = tenantContext;
         this.auditService = auditService;
         this.eventService = eventService;
     }
 
     @Transactional
-    public OrganizationResponse create(OrganizationRequest request) {
+    public OrganizationCreatedResponse create(OrganizationRequest request) {
 
         long startedAt = System.currentTimeMillis();
         checkUnique(request.getName(), request.getSlug(), null);
+        String apiKey = organizationApiKeyService.generate();
 
         Organization organization = new Organization();
         organization.setName(request.getName());
         organization.setSlug(request.getSlug());
+        organization.setApiKeyHash(organizationApiKeyService.hash(apiKey));
         organization.setStatus(OrganizationStatus.PENDING);
         organization.setCreatedAt(LocalDateTime.now());
         organization.setUpdatedAt(LocalDateTime.now());
@@ -74,7 +81,7 @@ public class OrganizationService {
                 "Organization created in PENDING status"
         );
 
-        return OrganizationResponse.from(organization);
+        return OrganizationCreatedResponse.from(organization, apiKey);
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +98,33 @@ public class OrganizationService {
     @Transactional(readOnly = true)
     public OrganizationResponse findById(Long id) {
         return OrganizationResponse.from(getOrganization(id));
+    }
+
+    @Transactional
+    public ApiKeyResponse rotateApiKey(Long organizationId) {
+        long startedAt = System.currentTimeMillis();
+        Organization organization = getOrganization(organizationId);
+        String apiKey = organizationApiKeyService.generate();
+        organization.setApiKeyHash(organizationApiKeyService.hash(apiKey));
+        organization.setUpdatedAt(LocalDateTime.now());
+
+        auditService.record(
+                organization,
+                "ROTATE_ORGANIZATION_API_KEY",
+                "ORGANIZATION",
+                organizationId.toString(),
+                startedAt,
+                "Organization API key rotated"
+        );
+
+        eventService.publishEvent(
+                "ORGANIZATION_API_KEY_ROTATED",
+                organization.getId(),
+                null,
+                null
+        );
+
+        return new ApiKeyResponse(organizationId, apiKey);
     }
 
     @Transactional
