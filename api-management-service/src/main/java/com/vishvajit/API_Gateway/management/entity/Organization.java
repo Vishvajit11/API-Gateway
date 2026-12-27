@@ -25,6 +25,9 @@ public class Organization {
     @Column(name = "api_key_hash", length = 64, unique = true)
     private String apiKeyHash;
 
+    @Column(name = "api_key_encrypted", length = 2048)
+    private String apiKeyEncrypted;
+
     @Enumerated(EnumType.STRING)
     private OrganizationStatus status;
 

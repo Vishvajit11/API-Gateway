@@ -3,6 +3,37 @@
   margin: 40px auto 0;
 }
 
+.tenantApiKeyCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid #e1e6ee;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tenantApiKeyCard h2 {
+  margin: 6px 0 0;
+  font-size: 1.1rem;
+}
+
+.tenantApiKeyValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 70%;
+}
+
+.tenantApiKeyValue code {
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tenantPageHeading {
   display: flex;
   align-items: flex-end;

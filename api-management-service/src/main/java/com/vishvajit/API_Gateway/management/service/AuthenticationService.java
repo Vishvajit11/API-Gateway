@@ -25,17 +25,20 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtEncoder jwtEncoder;
     private final String expirationSecond;
+    private final OrganizationApiKeyService organizationApiKeyService;
 
     public AuthenticationService(
             ManagementUserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtEncoder jwtEncoder,
-            @Value("${security.jwt.expiration-seconds}") String expirationSecond
+            @Value("${security.jwt.expiration-seconds}") String expirationSecond,
+            OrganizationApiKeyService organizationApiKeyService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtEncoder = jwtEncoder;
         this.expirationSecond = expirationSecond;
+        this.organizationApiKeyService = organizationApiKeyService;
     }
 
     public LoginResponse login(LoginRequest loginRequest) {
@@ -83,12 +86,18 @@ public class AuthenticationService {
                         .from(header, claims.build())
                 ).getTokenValue();
 
+        String apiKey = user.getOrganization() != null &&
+                user.getOrganization().getApiKeyEncrypted() != null
+                ? organizationApiKeyService.decrypt(user.getOrganization().getApiKeyEncrypted())
+                : null;
+
         return new LoginResponse(
                 token,
                 "Bearer",
                 Long.parseLong(expirationSecond),
                 role,
-                organizationId
+                organizationId,
+                apiKey
         );
     }
 

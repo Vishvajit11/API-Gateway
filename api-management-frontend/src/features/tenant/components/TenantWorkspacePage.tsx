@@ -24,6 +24,7 @@ export function TenantWorkspacePage({
   const [editingRoute, setEditingRoute] = useState<TenantRoute | null>(null)
   const [isRouteFormOpen, setIsRouteFormOpen] = useState(false)
   const [historyRoute, setHistoryRoute] = useState<TenantRoute | null>(null)
+  const [isApiKeyVisible, setIsApiKeyVisible] = useState(false)
   const {
     organization,
     routes,
@@ -106,6 +107,33 @@ export function TenantWorkspacePage({
           organization={organization}
           successMessage={successMessage}
         />
+        <section className="tenantApiKeyCard" aria-labelledby="tenantApiKeyTitle">
+          <div>
+            <p className="eyebrow">Gateway authentication</p>
+            <h2 id="tenantApiKeyTitle">Organization API key</h2>
+          </div>
+          {session.apiKey ? (
+            <div className="tenantApiKeyValue">
+              <code>{isApiKeyVisible ? session.apiKey : '•'.repeat(24)}</code>
+              <button
+                className="textButton"
+                onClick={() => setIsApiKeyVisible((visible) => !visible)}
+                type="button"
+              >
+                {isApiKeyVisible ? 'Hide' : 'Show'}
+              </button>
+              <button
+                className="textButton"
+                onClick={() => void navigator.clipboard.writeText(session.apiKey ?? '')}
+                type="button"
+              >
+                Copy
+              </button>
+            </div>
+          ) : (
+            <p>API key unavailable. Contact the platform administrator.</p>
+          )}
+        </section>
         <TenantRoutesPanel
           errorMessage={routesError}
           isLoading={isLoadingRoutes}

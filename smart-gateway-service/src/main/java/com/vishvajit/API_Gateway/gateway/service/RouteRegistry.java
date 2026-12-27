@@ -15,12 +15,15 @@ public class RouteRegistry {
 
     private final AtomicReference<List<CompiledRoute>> compiledRouteList = new AtomicReference<>(
             Collections.emptyList());
+    private final AtomicReference<Map<String, Set<Long>>> organizationIdsByApiKeyHash =
+            new AtomicReference<>(Collections.emptyMap());
 
     private final PathPatternParser parser = new PathPatternParser();
 
     public void replaceAllRoutes(List<GatewayRoute> gatewayRoutes) {
 
         List<CompiledRoute> compiledRoutes = new ArrayList<>();
+        Map<String, Set<Long>> organizationIdsByHash = new HashMap<>();
 
         if (gatewayRoutes != null) {
             for (GatewayRoute route : gatewayRoutes) {
@@ -30,6 +33,11 @@ public class RouteRegistry {
                         route,
                         pathPattern,
                         sourcePrefix(route.getPathPattern())));
+                if (route.getOrganizationApiKeyHash() != null && route.getOrganizationId() != null) {
+                    organizationIdsByHash
+                            .computeIfAbsent(route.getOrganizationApiKeyHash(), ignored -> new HashSet<>())
+                            .add(route.getOrganizationId());
+                }
             }
         }
 
@@ -42,6 +50,16 @@ public class RouteRegistry {
         });
 
         compiledRouteList.set(Collections.unmodifiableList(compiledRoutes));
+        organizationIdsByApiKeyHash.set(Collections.unmodifiableMap(organizationIdsByHash));
+    }
+
+    public Optional<Long> findOrganizationIdByApiKeyHash(String apiKeyHash) {
+        Set<Long> organizationIds =
+                organizationIdsByApiKeyHash.get().get(apiKeyHash);
+        if (organizationIds == null || organizationIds.size() != 1) {
+            return Optional.empty();
+        }
+        return organizationIds.stream().findFirst();
     }
 
     private String sourcePrefix(String pathPattern) {

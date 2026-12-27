@@ -4,7 +4,6 @@ import com.vishvajit.API_Gateway.management.dto.requstDTO.OrganizationRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.OrganizationStatusRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.TenantAdminRequest;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.ApiKeyResponse;
-import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationCreatedResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.TenantAdminResponse;
 import com.vishvajit.API_Gateway.management.service.OrganizationService;
@@ -28,7 +27,7 @@ public class PlatformOrganizationController {
     // CRUD --> organization
 
     @PostMapping
-    public ResponseEntity<OrganizationCreatedResponse> create(
+    public ResponseEntity<OrganizationResponse> create(
             @Valid @RequestBody OrganizationRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(organizationService.create(request));

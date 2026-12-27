@@ -4,11 +4,13 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrganizationApiKeyServiceTests {
 
-    private final OrganizationApiKeyService service = new OrganizationApiKeyService();
+    private final OrganizationApiKeyService service =
+            new OrganizationApiKeyService("01234567890123456789012345678901");
 
     @Test
     void generatesUniqueKeysAndHashesThem() {
@@ -22,5 +24,14 @@ class OrganizationApiKeyServiceTests {
         assertNotNull(hash);
         assertTrue(hash.matches("[0-9a-f]{64}"));
         assertNotEquals(firstKey, hash);
+    }
+
+    @Test
+    void encryptsAndDecryptsApiKeys() {
+        String apiKey = service.generate();
+        String encrypted = service.encrypt(apiKey);
+
+        assertNotEquals(apiKey, encrypted);
+        assertEquals(apiKey, service.decrypt(encrypted));
     }
 }
