@@ -20,7 +20,7 @@ public class ApiKeyAuthenticationService {
         return MessageDigest.isEqual(providedHash, storedHash);
     }
 
-    private String hash(String apiKey) {
+    public String hash(String apiKey) {
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256")
                     .digest(apiKey.getBytes(StandardCharsets.UTF_8));

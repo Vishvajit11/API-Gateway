@@ -9,6 +9,7 @@ export type LoginResponse = {
   expiresInSeconds: number
   role: UserRole
   organizationId: number | null
+  apiKey?: string | null
 }
 
 export type AuthSession = LoginResponse & {
@@ -98,6 +99,9 @@ function isValidLoginResponse(value: unknown): boolean {
     typeof response.role === 'string' &&
     allowedRoles.includes(response.role as UserRole) &&
     (typeof response.organizationId === 'number' ||
-      response.organizationId === null)
+      response.organizationId === null) &&
+    (response.apiKey === undefined ||
+      response.apiKey === null ||
+      typeof response.apiKey === 'string')
   )
 }

@@ -5,7 +5,6 @@ import com.vishvajit.API_Gateway.management.dto.requstDTO.OrganizationStatusRequ
 import com.vishvajit.API_Gateway.management.dto.requstDTO.TenantAdminRequest;
 import com.vishvajit.API_Gateway.management.dto.requstDTO.TenantOrganizationRequest;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.ApiKeyResponse;
-import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationCreatedResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.OrganizationResponse;
 import com.vishvajit.API_Gateway.management.dto.responseDTO.TenantAdminResponse;
 import com.vishvajit.API_Gateway.management.entity.ManagementUser;
@@ -59,16 +58,14 @@ public class OrganizationService {
     }
 
     @Transactional
-    public OrganizationCreatedResponse create(OrganizationRequest request) {
+    public OrganizationResponse create(OrganizationRequest request) {
 
         long startedAt = System.currentTimeMillis();
         checkUnique(request.getName(), request.getSlug(), null);
-        String apiKey = organizationApiKeyService.generate();
 
         Organization organization = new Organization();
         organization.setName(request.getName());
         organization.setSlug(request.getSlug());
-        organization.setApiKeyHash(organizationApiKeyService.hash(apiKey));
         organization.setStatus(OrganizationStatus.PENDING);
         organization.setCreatedAt(LocalDateTime.now());
         organization.setUpdatedAt(LocalDateTime.now());
@@ -81,7 +78,7 @@ public class OrganizationService {
                 "Organization created in PENDING status"
         );
 
-        return OrganizationCreatedResponse.from(organization, apiKey);
+        return OrganizationResponse.from(organization);
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +103,7 @@ public class OrganizationService {
         Organization organization = getOrganization(organizationId);
         String apiKey = organizationApiKeyService.generate();
         organization.setApiKeyHash(organizationApiKeyService.hash(apiKey));
+        organization.setApiKeyEncrypted(organizationApiKeyService.encrypt(apiKey));
         organization.setUpdatedAt(LocalDateTime.now());
 
         auditService.record(
@@ -240,6 +238,12 @@ public class OrganizationService {
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
         managementUserRepository.save(user);
+
+        if (organization.getApiKeyHash() == null || organization.getApiKeyEncrypted() == null) {
+            String apiKey = organizationApiKeyService.generate();
+            organization.setApiKeyHash(organizationApiKeyService.hash(apiKey));
+            organization.setApiKeyEncrypted(organizationApiKeyService.encrypt(apiKey));
+        }
 
         auditService.record(organization,
                 "CREATE_TENANT_ADMIN",

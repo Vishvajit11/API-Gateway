@@ -76,9 +76,19 @@ public class GatewayService {
         CompiledRoute compiledRoute = matchedRoute.get();
         GatewayRoute route = compiledRoute.getGatewayRoute();
 
+        String apiKey = request.getHeader("X-API-Key");
         if (!apiKeyAuthenticationService.isValid(
-                request.getHeader("X-API-Key"),
+                apiKey,
                 route.getOrganizationApiKeyHash())) {
+            return error(HttpStatus.UNAUTHORIZED, "A valid X-API-Key is required",
+                    correlationId, null);
+        }
+
+        Optional<Long> keyOrganizationId = routeRegistry.findOrganizationIdByApiKeyHash(
+                apiKeyAuthenticationService.hash(apiKey));
+        if (keyOrganizationId.isEmpty()
+                || route.getOrganizationId() == null
+                || !keyOrganizationId.get().equals(route.getOrganizationId())) {
             return error(HttpStatus.UNAUTHORIZED, "A valid X-API-Key is required",
                     correlationId, null);
         }

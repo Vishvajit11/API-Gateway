@@ -12,4 +12,5 @@ public class LoginResponse {
     private long expiresInSeconds;
     private String role;
     private Long organizationId;
+    private String apiKey;
 }
